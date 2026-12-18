@@ -1,0 +1,54 @@
+name: P0 - beta.5 x64 test package
+
+on:
+  push:
+    branches:
+      - dev/beta5-rebuild
+    paths:
+      - '.github/workflows/p0-beta5.yml'
+      - 'scripts/build-p0.ps1'
+      - 'ModernFlyouts/**'
+      - 'ModernFlyouts.Core/**'
+      - 'ModernFlyouts.Package/**'
+      - 'Directory.Build.props'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: p0-beta5-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install .NET 9 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+      - name: Build, package and verify signature
+        shell: pwsh
+        run: ./scripts/build-p0.ps1
+      - name: Upload verified test package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ModernFlyouts-beta5-P0-x64
+          path: artifacts/p0/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload failure diagnostics only
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: P0-build-diagnostics
+          path: artifacts/p0/build.log
+          if-no-files-found: ignore
+          retention-days: 14
